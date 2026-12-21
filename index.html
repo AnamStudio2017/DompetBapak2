@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dompet Bapak</title>
+<meta name="claude:search" content="Kalkulator sekaligus buku kas berhuruf besar. Hitung, catat uang masuk dan keluar, lihat rekap harian, mingguan, bulanan, lalu simpan sebagai PDF.">
+<script src="jspdf.umd.min.js"></script>
+<script src="jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10231f;--line:#b9c9c4;--brand:#0b5d51;--in:#17703a;--out:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);font-size:18px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1917;--card:#182724;--ink:#f0f7f5;--line:#3b524c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1917;--card:#182724;--ink:#f0f7f5;--line:#3b524c;color-scheme:dark}
+:root.besar{font-size:21px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:.7rem}
+header,.baris{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
+h1{font-size:1.3rem;margin:.2rem 0}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:.6rem;min-height:3rem;padding:.3rem .6rem}
+button{font-weight:700;cursor:pointer}
+nav,.grid,.dua{display:grid;gap:.45rem;margin:.6rem 0}
+nav{grid-template-columns:1fr 1fr}
+.dua{grid-template-columns:1fr 1fr}
+.grid{grid-template-columns:repeat(4,1fr)}
+.grid button{font-size:1.5rem;min-height:3.4rem}
+.aktif{background:var(--brand);border-color:var(--brand);color:#fff}
+.layar{background:var(--card);border:3px solid var(--brand);border-radius:.8rem;padding:.6rem;text-align:right;overflow-wrap:anywhere}
+#hasil{font-size:2.2rem;font-weight:800}
+.masuk{background:var(--in);color:#fff;border-color:var(--in)}
+.keluar{background:var(--out);color:#fff;border-color:var(--out)}
+select,input{width:100%;margin:.25rem 0}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;gap:.5rem;align-items:center;border-bottom:1px solid var(--line);padding:.5rem 0}
+#pesan{min-height:1.5rem;font-weight:700;margin:.4rem 0}
+.total{background:var(--card);border-radius:.8rem;padding:.4rem .8rem}
+.total p{display:flex;justify-content:space-between;flex-wrap:wrap;margin:.4rem 0}
+[hidden]{display:none!important}
+html,body{height:100%}
+main{height:100%;display:flex;flex-direction:column;padding:.5rem}
+h1{font-size:1rem}
+header button{min-height:2.4rem;font-size:.8rem}
+nav{margin:.4rem 0}
+nav button{min-height:2.6rem}
+#pesan{min-height:1.2rem;margin:0;font-size:.85rem}
+#hit,#rek{flex:1;min-height:0;display:flex;flex-direction:column}
+.layar{padding:.3rem .6rem}
+#hasil{font-size:1.9rem}
+.grid{margin:.4rem 0}
+#tombol{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+#tombol button{min-height:0;padding:0}
+.dua{margin:0}
+#daftar{flex:1;min-height:0;overflow-y:auto;margin:.4rem 0 0}
+.total{padding:.2rem .7rem}
+.total p{margin:.2rem 0}
+#lembar{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+#lembar>div{background:var(--bg);width:100%;max-width:30rem;max-height:100%;overflow:auto;border-radius:1rem 1rem 0 0;padding:.8rem;padding-bottom:calc(.8rem + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Dompet Bapak</h1><button id="huruf">Huruf besar</button></header>
+<nav><button id="tHit" class="aktif">Hitung & Catat</button><button id="tRek">Rekap</button></nav>
+<div id="pesan" role="status"></div>
+
+<section id="hit">
+<div class="layar"><div id="ekspresi">0</div><div id="hasil">Rp0</div></div>
+<div class="grid" id="tombol"></div>
+<div id="lembar" hidden><div><strong id="judulLembar"></strong>
+<label>Untuk apa?<select id="kat"></select></label>
+<input id="ket" placeholder="Keterangan (boleh kosong)" maxlength="60">
+<label>Tanggal<input type="date" id="tgl"></label>
+<div class="dua"><button id="batal">Batal</button><button class="aktif" id="ok">Simpan</button></div>
+</div></div>
+<div class="dua"><button class="masuk" id="bMasuk">Uang Masuk</button><button class="keluar" id="bKeluar">Uang Keluar</button></div>
+</section>
+
+<section id="rek" hidden>
+<div class="grid" style="grid-template-columns:repeat(3,1fr)"><button data-p="h" class="aktif">Harian</button><button data-p="m">Mingguan</button><button data-p="b">Bulanan</button></div>
+<div class="baris"><button id="mundur" aria-label="Sebelumnya">◀</button><strong id="periode"></strong><button id="maju" aria-label="Berikutnya">▶</button></div>
+<div class="total" id="total"></div>
+<button class="aktif" id="pdf" style="width:100%;margin-top:.6rem">Simpan PDF</button>
+<ul id="daftar"></ul>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(Math.round(n)).toLocaleString('id-ID');
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const tampil=(s,o)=>new Date(s+'T00:00').toLocaleDateString('id-ID',o||{day:'numeric',month:'short',year:'numeric'});
+let data=[],ex='',mode='h',acuan=new Date(),bisaSimpan=true;
+try{data=JSON.parse(localStorage.getItem('dompet'))||[]}catch(e){bisaSimpan=false}
+const simpan=()=>{try{if(!bisaSimpan)throw 0;localStorage.setItem('dompet',JSON.stringify(data));return true}catch(e){return false}};
+const pesan=t=>$('pesan').textContent=t;
+
+function hitung(s){
+  const t=s.replace(/[+−×÷]$/,'').match(/\d+(\.\d+)?|[+−×÷]/g)||[];
+  const j=[Number(t[0]||0)];
+  for(let i=1;i<t.length;i+=2){const o=t[i],n=Number(t[i+1]);
+    if(o=='×')j[j.length-1]*=n;else if(o=='÷')j[j.length-1]/=n;else j.push(o=='−'?-n:n)}
+  return j.reduce((a,b)=>a+b,0);
+}
+function layar(){
+  $('ekspresi').textContent=ex.replace(/\d+/g,n=>Number(n).toLocaleString('id-ID'))||'0';
+  const h=hitung(ex);$('hasil').textContent=isFinite(h)?rp(h):'Tidak bisa dibagi 0';
+}
+['C','⌫','÷','×','7','8','9','−','4','5','6','+','1','2','3','=','0','000'].forEach(k=>{
+  const b=document.createElement('button');b.textContent=k;
+  if(k=='000')b.style.gridColumn='span 3';
+  b.onclick=()=>{
+    if(k=='C')ex='';
+    else if(k=='⌫')ex=ex.slice(0,-1);
+    else if(k=='='){const h=Math.round(hitung(ex));ex=isFinite(h)&&h>0?String(h):''}
+    else if('+−×÷'.includes(k)){if(ex)ex=ex.replace(/[+−×÷]$/,'')+k}
+    else if(ex.length<40&&!(k=='000'&&!/[1-9]\d*$/.test(ex)))ex+=k;
+    layar();
+  };
+  $('tombol').append(b);
+});
+['Belanja dapur','Bensin / transport','Listrik & air','Sekolah anak','Kesehatan','Rokok / kopi','Gaji','Usaha / jualan','Lain-lain'].forEach(k=>$('kat').add(new Option(k)));
+$('tgl').value=iso(new Date());
+
+function catat(jenis){
+  const n=Math.round(hitung(ex));
+  if(!(n>0&&isFinite(n)))return pesan('Ketik dulu jumlah uangnya.');
+  data.push({id:Date.now(),tgl:$('tgl').value||iso(new Date()),jenis,n,kat:$('kat').value,ket:$('ket').value.trim()});
+  const ok=simpan();
+  pesan(`${jenis=='masuk'?'Uang masuk':'Uang keluar'} ${rp(n)} ${ok?'tersimpan.':'dicatat, tetapi tidak bisa disimpan di HP ini.'}`);
+  ex='';$('ket').value='';layar();scrollTo(0,0);
+}
+let pilih='masuk';
+function buka(j){
+  const n=Math.round(hitung(ex));
+  if(!(n>0&&isFinite(n)))return pesan('Ketik dulu jumlah uangnya.');
+  pilih=j;pesan('');
+  $('judulLembar').textContent=(j=='masuk'?'Uang masuk ':'Uang keluar ')+rp(n);
+  $('kat').value=j=='masuk'?'Gaji':'Belanja dapur';
+  $('lembar').hidden=false;
+}
+$('bMasuk').onclick=()=>buka('masuk');
+$('bKeluar').onclick=()=>buka('keluar');
+$('batal').onclick=()=>$('lembar').hidden=true;
+$('ok').onclick=()=>{$('lembar').hidden=true;catat(pilih)};
+
+function rentang(){
+  const a=new Date(acuan),b=new Date(acuan);
+  if(mode=='m'){a.setDate(a.getDate()-(a.getDay()+6)%7);b.setTime(a.getTime());b.setDate(a.getDate()+6)}
+  if(mode=='b'){a.setDate(1);b.setMonth(b.getMonth()+1,0)}
+  return [iso(a),iso(b)];
+}
+function rekap(){
+  const [a,b]=rentang();
+  const isi=data.filter(x=>x.tgl>=a&&x.tgl<=b).sort((x,y)=>x.tgl.localeCompare(y.tgl)||x.id-y.id);
+  const m=isi.filter(x=>x.jenis=='masuk').reduce((s,x)=>s+x.n,0);
+  const k=isi.filter(x=>x.jenis=='keluar').reduce((s,x)=>s+x.n,0);
+  const label=mode=='h'?tampil(a):mode=='b'?tampil(a,{month:'long',year:'numeric'}):tampil(a)+' s.d. '+tampil(b);
+  return {isi,m,k,label,a};
+}
+function gambar(){
+  const r=rekap();$('periode').textContent=r.label;
+  $('total').innerHTML=`<p>Uang masuk <b>${rp(r.m)}</b></p><p>Uang keluar <b>${rp(r.k)}</b></p><p>Selisih <b>${rp(r.m-r.k)}</b></p>`;
+  const ul=$('daftar');ul.textContent='';
+  if(!r.isi.length)ul.textContent='Belum ada catatan. Buka “Hitung & Catat” untuk menambah.';
+  r.isi.forEach(x=>{
+    const li=document.createElement('li'),d=document.createElement('div'),h=document.createElement('button');
+    d.textContent=`${tampil(x.tgl)}, ${x.kat}${x.ket?' ('+x.ket+')':''}: ${x.jenis=='masuk'?'+':'−'}${rp(x.n)}`;
+    h.textContent='Hapus';
+    h.onclick=()=>{
+      if(h.textContent=='Hapus'){h.textContent='Yakin?';h.className='keluar';return}
+      data=data.filter(y=>y.id!=x.id);pesan(simpan()?'Catatan dihapus.':'Perubahan tidak bisa disimpan.');gambar();
+    };
+    li.append(d,h);ul.append(li);
+  });
+}
+function tab(r){$('rek').hidden=!r;$('hit').hidden=r;$('tRek').classList.toggle('aktif',r);$('tHit').classList.toggle('aktif',!r);pesan('');if(r)gambar()}
+$('tHit').onclick=()=>tab(false);
+$('tRek').onclick=()=>tab(true);
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.p;acuan=new Date();
+  document.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('aktif',x==b));gambar();
+});
+function geser(n){if(mode=='b')acuan.setMonth(acuan.getMonth()+n,1);else acuan.setDate(acuan.getDate()+n*(mode=='m'?7:1));gambar()}
+$('mundur').onclick=()=>geser(-1);
+$('maju').onclick=()=>geser(1);
+$('huruf').onclick=()=>$('huruf').textContent=document.documentElement.classList.toggle('besar')?'Huruf biasa':'Huruf besar';
+
+const unduhan=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null);
+$('pdf').onclick=async()=>{
+  try{
+    const r=rekap(),doc=new jspdf.jsPDF();
+    const judul={h:'Harian',m:'Mingguan',b:'Bulanan'}[mode];
+    doc.setFontSize(18);doc.text('Rekap Keuangan '+judul,14,18);
+    doc.setFontSize(12);doc.text(r.label,14,26);
+    doc.text([`Uang masuk: ${rp(r.m)}`,`Uang keluar: ${rp(r.k)}`,`Selisih: ${rp(r.m-r.k)}`],14,36);
+    doc.autoTable({startY:56,head:[['Tanggal','Kategori','Keterangan','Masuk','Keluar']],
+      body:r.isi.map(x=>[tampil(x.tgl),x.kat,x.ket,x.jenis=='masuk'?rp(x.n):'',x.jenis=='keluar'?rp(x.n):'']),
+      headStyles:{fillColor:[11,93,81]},styles:{fontSize:10}});
+    const nama=`rekap-${judul.toLowerCase()}-${r.a}.pdf`;
+    const d=await unduhan;
+    if(d)await d.save({filename:nama,data:doc.output('blob')});else doc.save(nama);
+    pesan('PDF sudah dibuat.');
+  }catch(e){pesan('PDF belum tersimpan. Coba tekan Simpan PDF sekali lagi.')}
+};
+layar();
+</script>
+</body>
+</html>
