@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dompet Bapak</title>
 <meta name="claude:search" content="Kalkulator sekaligus buku kas berhuruf besar. Hitung, catat uang masuk dan keluar, lihat rekap harian, mingguan, bulanan, lalu simpan sebagai PDF.">
-<script src="jspdf.umd.min.js"></script>
-<script src="jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
 :root{--bg:#eef3f1;--card:#fff;--ink:#10231f;--line:#b9c9c4;--brand:#0b5d51;--in:#17703a;--out:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);font-size:18px}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1917;--card:#182724;--ink:#f0f7f5;--line:#3b524c;color-scheme:dark}}
@@ -55,6 +55,11 @@ nav button{min-height:2.6rem}
 .total p{margin:.2rem 0}
 #lembar{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center}
 #lembar>div{background:var(--bg);width:100%;max-width:30rem;max-height:100%;overflow:auto;border-radius:1rem 1rem 0 0;padding:.8rem;padding-bottom:calc(.8rem + env(safe-area-inset-bottom,0px))}
+#rek .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#rek .grid button{font-size:.95rem;min-height:2.6rem;padding:0}
+main:has(#rek:not([hidden])){height:auto;min-height:100%}
+#rek{flex:none}
+#daftar{flex:none;overflow:visible;padding-bottom:4rem}
 </style>
 </head>
 <body>
