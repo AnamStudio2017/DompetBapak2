@@ -207,6 +207,7 @@ $('pdf').onclick=async()=>{
   }catch(e){pesan('PDF belum tersimpan. Coba tekan Simpan PDF sekali lagi.')}
 };
 layar();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>pesan('Siap dipakai tanpa internet.')).catch(()=>{});
 </script>
 </body>
 </html>
