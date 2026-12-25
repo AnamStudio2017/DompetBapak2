@@ -1,9 +1,7 @@
-const NAMA='dompet-bapak-v1';
-const FILE=['./','./index.html',
-'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(NAMA).then(c=>c.addAll(FILE)))});
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+const NAMA='calcash-v2';
+const FILE=['./','./index.html','./jspdf.umd.min.js','./jspdf.plugin.autotable.min.js'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(NAMA).then(c=>Promise.allSettled(FILE.map(f=>c.add(f)))))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!=NAMA&&n.startsWith('dompet-bapak')).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   e.respondWith(fetch(e.request).then(r=>{
